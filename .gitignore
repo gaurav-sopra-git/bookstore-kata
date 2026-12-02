@@ -11,10 +11,7 @@ bookstore-frontend/.env.*
 # =========================
 # Backend - Spring Boot
 # =========================
-bookstore-backend/bookstore/target/
-bookstore-backend/bookstore/.env
-bookstore-backend/bookstore/.env.*
-!bookstore-backend/bookstore/.env.example
+bookstore-backend/target/
 
 # =========================
 # IDE files
