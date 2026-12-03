@@ -1,12 +1,14 @@
 package com.kata.bookstore.entity;
 
-import java.math.BigDecimal;
+import java.util.List;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import lombok.AccessLevel;
@@ -16,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "Books")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@NoArgsConstructor(access = AccessLevel.PUBLIC)
 public class Book {
 	
 	@Id 
@@ -26,8 +28,8 @@ public class Book {
 	@Version
 	private int version;
 
-	@Column(nullable = false, precision = 12, scale = 2)
-	private BigDecimal price;
+	@OneToMany(mappedBy = "book", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<BookPrice> price;
 	
 	@Column(nullable = false, length = 200)
 	private String title;

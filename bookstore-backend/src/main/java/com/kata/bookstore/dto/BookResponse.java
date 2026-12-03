@@ -1,5 +1,8 @@
 package com.kata.bookstore.dto;
 
-public record BookResponse() {
+import java.util.List;
+
+public record BookResponse( List<BookPriceDto> price, String author, String title, int stock, 
+		String description, String imageUrl) {
 
 }
