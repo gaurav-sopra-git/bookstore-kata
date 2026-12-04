@@ -1,5 +1,6 @@
 package com.kata.bookstore.entity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
@@ -29,7 +30,7 @@ public class Book {
 	private int version;
 
 	@OneToMany(mappedBy = "book", cascade = CascadeType.ALL, orphanRemoval = true)
-	private List<BookPrice> price;
+	private List<BookPrice> price = new ArrayList<BookPrice>();
 	
 	@Column(nullable = false, length = 200)
 	private String title;

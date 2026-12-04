@@ -1,5 +1,7 @@
 package com.kata.bookstore.entity;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -20,7 +22,19 @@ public class User {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	
-	@Column(nullable = false, name = "user_id")
-	private String userID;
+	@Column(nullable = false, length = 120)
+	private String name;
+	
+	@Column(nullable = false, length = 190)
+	private String email;
+	
+	@Column(nullable = false, length = 100)
+	private String password;
+	
+	@Column(nullable = false, length = 20)
+	private String role = "CUSTOMER";
+	
+	@Column(nullable = false, updatable = false)
+	private Instant createdAt;
 
 }
