@@ -3,9 +3,10 @@ package com.kata.bookstore.service.impl;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import com.kata.bookstore.dto.BookResponse;
+import com.kata.bookstore.dto.BookResponseDto;
 import com.kata.bookstore.entity.Book;
 import com.kata.bookstore.exception.ResourceNotFoundException;
 import com.kata.bookstore.mapper.BookMapper;
@@ -24,17 +25,22 @@ public class BookServiceImpl implements BookService {
 	}
 
 	@Override
-	public Page<BookResponse> getAllBooks() {
-		return null;
+	public Page<BookResponseDto> getAllBooks(Pageable pageable) {
+		Page<BookResponseDto> allBooks = bookRepo.findAll(pageable)
+				.map(mapper::toBookResponse);
+		return allBooks;
 	}
 
 	@Override
-	public List<BookResponse> findBook(String searchTerm) {
-		return null;
+	public List<BookResponseDto> findBook(String searchTerm) {
+		return bookRepo.searchBook(searchTerm.trim())
+				.stream()
+				.map(mapper::toBookResponse)
+				.toList();
 	}
 
 	@Override
-	public BookResponse getById(String id) {
+	public BookResponseDto getById(String id) {
 		Book bookEntity = bookRepo.findById(Long.valueOf(id))
 				.orElseThrow(() -> new ResourceNotFoundException("No book with the this id {}"+ id));
 		return mapper.toBookResponse(bookEntity);

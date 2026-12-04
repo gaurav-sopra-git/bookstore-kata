@@ -3,14 +3,15 @@ package com.kata.bookstore.service;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
-import com.kata.bookstore.dto.BookResponse;
+import com.kata.bookstore.dto.BookResponseDto;
 
 public interface BookService {
 	
-	Page<BookResponse> getAllBooks();
+	Page<BookResponseDto> getAllBooks(Pageable pageable);
 
-	List<BookResponse> findBook(String searchTerm);
+	List<BookResponseDto> findBook(String searchTerm);
 
-	BookResponse getById(String id);
+	BookResponseDto getById(String id);
 }

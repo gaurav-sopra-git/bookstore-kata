@@ -2,7 +2,7 @@ package com.kata.bookstore.mapper;
 
 import org.mapstruct.Mapper;
 
-import com.kata.bookstore.dto.BookResponse;
+import com.kata.bookstore.dto.BookResponseDto;
 import com.kata.bookstore.entity.Book;
 
 @Mapper(componentModel = "spring", uses = BookPriceMapper.class)
@@ -10,6 +10,6 @@ import com.kata.bookstore.entity.Book;
 public interface BookMapper {
 
 	
-	public BookResponse toBookResponse(Book book);
+	public BookResponseDto toBookResponse(Book book);
 	
 }
