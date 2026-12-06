@@ -33,6 +33,9 @@ public class BookServiceImpl implements BookService {
 
 	@Override
 	public List<BookResponseDto> findBook(String searchTerm) {
+		if (searchTerm == null || searchTerm.isBlank())
+			throw new IllegalArgumentException("searchText must not be blank");
+		
 		return bookRepo.searchBook(searchTerm.trim())
 				.stream()
 				.map(mapper::toBookResponse)

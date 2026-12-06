@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/api/books")
 public class BookController {
 	
-	private BookService bookService;
+	private final BookService bookService;
 	
 	public BookController(BookService bookService) {
 		this.bookService = bookService;
@@ -40,7 +40,7 @@ public class BookController {
 	}
 	
 	@GetMapping("/{id}")
-	public BookResponseDto getById(@PathVariable String id) {
+	public BookResponseDto findBookById(@PathVariable String id) {
 		return bookService.getById(id);
 	}
 

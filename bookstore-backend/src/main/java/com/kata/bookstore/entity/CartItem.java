@@ -1,6 +1,7 @@
 package com.kata.bookstore.entity;
 
-import jakarta.persistence.CascadeType;
+import com.kata.bookstore.exception.BusinessException;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -10,12 +11,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "Cart_Items")
-@NoArgsConstructor
+@Table(name = "Cart_Items", uniqueConstraints = @UniqueConstraint(
+		columnNames = {"cart_id", "book_id"}, name = "uk_cart_book"))
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 public class CartItem {
 
@@ -23,17 +27,33 @@ public class CartItem {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	
-	@ManyToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "cart_id")
+	@ManyToOne(fetch = FetchType.LAZY, optional = false)
+	@JoinColumn(name = "cart_id", nullable = false)
 	private Cart cart;
 	
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "book_id", nullable = false)
 	private Book book;
 	
-	@Column(nullable = false, length = 10)
+	@Column(nullable = false)
 	private int quantity;
 	
+	
+	public static CartItem createItem(int quantity, Book book, Cart cart) {
+		if(quantity <= 0) {
+			throw new BusinessException("Quantity must be more than zero");
+		}
+		if(book ==null || cart ==null) {
+			throw new BusinessException("book and cart must be present");
+		}
+		
+		CartItem item = new CartItem();
+		item.quantity = quantity;
+		item.book = book;
+		item.cart = cart;
+		return item;
+		
+	}
 	
 	
 }

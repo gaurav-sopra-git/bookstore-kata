@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -20,7 +19,7 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Getter
-@NoArgsConstructor(access = AccessLevel.PACKAGE)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "Carts")
 public class Cart {
 
@@ -28,14 +27,19 @@ public class Cart {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 	
-	@Column(unique = true, length = 36)
-	private String cartToken;
 	
 	@OneToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "user_id", unique = true)
+	@JoinColumn(name = "user_id", unique = true, nullable = false)
 	private User user;
 	
 	@OneToMany(mappedBy = "cart" , orphanRemoval = true, cascade = CascadeType.ALL)
-	private List<CartItem> items = new ArrayList<CartItem>();  
+	private List<CartItem> items = new ArrayList<CartItem>();
+
+	
+	public static Cart createNewCart(User user) {
+		var cart = new Cart();
+		cart.user = user;
+		return cart;
+	}  
 	
 }
