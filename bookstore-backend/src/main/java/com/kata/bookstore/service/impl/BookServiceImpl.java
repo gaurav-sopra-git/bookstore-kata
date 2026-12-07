@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.kata.bookstore.dto.BookResponseDto;
 import com.kata.bookstore.entity.Book;
@@ -14,6 +15,7 @@ import com.kata.bookstore.repository.BookRepository;
 import com.kata.bookstore.service.BookService;
 
 @Service
+@Transactional(readOnly = true)
 public class BookServiceImpl implements BookService {
 	
 	private BookRepository bookRepo;
