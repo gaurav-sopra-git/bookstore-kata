@@ -35,8 +35,11 @@ public class CustomUserDetails implements UserDetails{
 		return user.getEmail();
 	}
 	
-	public Long getId() {
-	    return user.getId();
+	public String getName() {
+	    return user.getName();
 	}
 
+	public User getUser() {
+	    return user;
+	}
 }
