@@ -3,6 +3,8 @@ package com.kata.bookstore.entity;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.kata.bookstore.exception.BusinessException;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -37,9 +39,61 @@ public class Cart {
 
 	
 	public static Cart createNewCart(User user) {
-		var cart = new Cart();
-		cart.user = user;
-		return cart;
-	}  
+        if (user == null) {
+            throw new BusinessException("A cart must belong to a user");
+        }
+
+        Cart cart = new Cart();
+        cart.user = user;
+        return cart;
+    }
+
+    public List<CartItem> getItems() {
+        return List.copyOf(items);
+    }
+
+    public void addItem(Book book, int quantity) {
+        if (book == null) {
+            throw new BusinessException("Book must be present");
+        }
+        if (quantity <= 0) {
+            throw new BusinessException("Quantity must be more than zero");
+        }
+
+        items.stream()
+                .filter(item -> item.getBook().getId().equals(book.getId()))
+                .findFirst()
+                .ifPresentOrElse(
+                        item -> item.increaseQuantity(quantity),
+                        () -> items.add(CartItem.createItem(quantity, book, this))
+                );
+    }
+
+    public void removeItem(Long bookId) {
+        CartItem item = findItem(bookId);
+        items.remove(item);
+    }
+
+    public void updateItemQuantity(Long bookId, int quantity) {
+        if (quantity <= 0) {
+            throw new BusinessException("Quantity must be more than zero");
+        }
+        findItem(bookId).updateQuantity(quantity);
+    }
+
+    public void clearItems() {
+        items.clear();
+    }
+
+    private CartItem findItem(Long bookId) {
+        if (bookId == null) {
+            throw new BusinessException("Book id must be present");
+        }
+
+        return items.stream()
+                .filter(item -> item.getBook().getId().equals(bookId))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException("Book is not present in the cart"));
+    }
 	
 }

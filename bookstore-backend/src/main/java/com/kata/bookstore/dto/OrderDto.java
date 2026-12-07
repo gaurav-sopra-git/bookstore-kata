@@ -5,6 +5,6 @@ import java.time.Instant;
 import java.util.List;
 
 public record OrderDto(String orderNumber, String status, BigDecimal totalAmount, String shippingAddress,
-		Instant createdAt, List<OrderDto> items) {
+		Instant createdAt, List<OrderItemDto> items) {
 
 }

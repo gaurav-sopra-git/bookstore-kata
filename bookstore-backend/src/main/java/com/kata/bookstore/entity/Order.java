@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.kata.bookstore.enumeration.OrderStatus;
 import com.kata.bookstore.exception.BusinessException;
@@ -20,6 +21,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -34,6 +36,9 @@ public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    
+    @Column(nullable = false, unique = true, updatable = false, length = 50)
+    private UUID orderNumber;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
@@ -43,43 +48,73 @@ public class Order {
     private List<OrderItem> items = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 30)
     private OrderStatus status;
+
+    @Column(nullable = false, length = 500)
+    private String shippingAddress;
+    
+    @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY, optional = false)
+    private Payment payment;
 
     @Column(nullable = false)
     private Instant createdAt;
 
-    public static Order create(User user) {
-
-        if (user == null) {
-            throw new BusinessException("User must be present");
+    public static Order create(User user, String shippingAddress) {
+        if (user == null || shippingAddress == null || shippingAddress.isBlank()) {
+            throw new BusinessException("User and shipping address are required");
         }
 
         Order order = new Order();
+        order.orderNumber = UUID.randomUUID();
         order.user = user;
-        order.status = OrderStatus.PLACED;
+        order.shippingAddress = shippingAddress.trim();
+        order.status = OrderStatus.PENDING_PAYMENT;
         order.createdAt = Instant.now();
-
         return order;
-    }
-
-    public void addItem(OrderItem item) {
-
-        if (item == null) {
-            throw new BusinessException("Order item cannot be null");
-        }
-
-        item.attachTo(this);
-        items.add(item);
     }
 
     public List<OrderItem> getItems() {
         return List.copyOf(items);
     }
 
+    public void addItem(OrderItem item) {
+        if (item == null) {
+            throw new BusinessException("Order item cannot be null");
+        }
+        item.attachTo(this);
+        items.add(item);
+    }
+
+    public void attachPayment(Payment payment) {
+        if (payment == null || this.payment != null) {
+            throw new BusinessException("A valid payment must be supplied only once");
+        }
+        if (payment.getOrder() != this) {
+            throw new BusinessException("Payment belongs to a different order");
+        }
+        this.payment = payment;
+    }
+
     public BigDecimal getTotalAmount() {
         return items.stream()
-                .map(OrderItem::getSubtotal)
+                .map(OrderItem::getLineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void confirmPayment(String providerReference) {
+        if (payment == null) {
+            throw new BusinessException("Payment record is missing");
+        }
+        payment.markSucceeded(providerReference);
+        this.status = OrderStatus.PLACED;
+    }
+
+    public void failPayment(String providerReference) {
+        if (payment == null) {
+            throw new BusinessException("Payment record is missing");
+        }
+        payment.markFailed(providerReference);
+        this.status = OrderStatus.PAYMENT_FAILED;
     }
 }

@@ -40,20 +40,31 @@ public class CartItem {
 	
 	
 	public static CartItem createItem(int quantity, Book book, Cart cart) {
-		if(quantity <= 0) {
-			throw new BusinessException("Quantity must be more than zero");
-		}
-		if(book ==null || cart ==null) {
-			throw new BusinessException("book and cart must be present");
-		}
-		
-		CartItem item = new CartItem();
-		item.quantity = quantity;
-		item.book = book;
-		item.cart = cart;
-		return item;
-		
-	}
+        if (quantity <= 0 || book == null || cart == null) {
+            throw new BusinessException("A valid book, cart and positive quantity are required");
+        }
+
+        CartItem item = new CartItem();
+        item.quantity = quantity;
+        item.book = book;
+        item.cart = cart;
+        return item;
+    }
+
+    public void increaseQuantity(int quantity) {
+        if (quantity <= 0) {
+            throw new BusinessException("Quantity must be more than zero");
+        }
+        this.quantity = Math.addExact(this.quantity, quantity);
+    }
+
+    public void updateQuantity(int quantity) {
+        if (quantity <= 0) {
+            throw new BusinessException("Quantity must be more than zero");
+        }
+        this.quantity = quantity;
+    }		
+	
 	
 	
 }

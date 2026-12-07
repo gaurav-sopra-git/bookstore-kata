@@ -54,39 +54,31 @@ public class OrderItem {
     @Column(nullable = false)
     private int quantity;
 
-    public static OrderItem create(Book book, BigDecimal unitPrice, int quantity) {
-
-        if (book == null || unitPrice == null) {
-            throw new BusinessException("Book and price are required");
+    public static OrderItem create(Book book, BigDecimal unitPrice, String currency, int quantity) {
+        if (book == null || unitPrice == null || currency == null || currency.isBlank() || quantity <= 0) {
+            throw new BusinessException("Valid book, price, currency and quantity are required");
         }
-
-        if (unitPrice.signum() <= 0 || quantity <= 0) {
-            throw new BusinessException("Price and quantity must be positive");
+        if (unitPrice.signum() <= 0) {
+            throw new BusinessException("Unit price must be more than zero");
         }
 
         OrderItem item = new OrderItem();
         item.book = book;
         item.bookTitle = book.getTitle();
         item.unitPrice = unitPrice;
+        item.currency = currency;
         item.quantity = quantity;
-
         return item;
     }
 
-    void attachTo(Order order) {
-
-        if (order == null) {
-            throw new BusinessException("Order cannot be null");
+    public void attachTo(Order order) {
+        if (order == null || this.order != null) {
+            throw new BusinessException("Order item must be attached to one order only");
         }
-
-        if (this.order != null) {
-            throw new IllegalStateException("Order item already belongs to an order");
-        }
-
         this.order = order;
     }
 
-    public BigDecimal getSubtotal() {
+    public BigDecimal getLineTotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));
     }
 }

@@ -2,5 +2,5 @@ package com.kata.bookstore.enumeration;
 
 public enum OrderStatus {
 
-	 PLACED, CANCELLED
+	PENDING_PAYMENT, PLACED, PAYMENT_FAILED, CANCELLED
 }
