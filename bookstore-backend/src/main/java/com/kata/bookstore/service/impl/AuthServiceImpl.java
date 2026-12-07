@@ -1,7 +1,5 @@
 package com.kata.bookstore.service.impl;
 
-import java.util.Locale;
-
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;

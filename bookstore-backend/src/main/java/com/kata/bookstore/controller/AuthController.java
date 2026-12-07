@@ -55,9 +55,7 @@ public class AuthController {
 	}
 	
 	@GetMapping("/me")
-    public UserDto getCurrentUser(
-            @AuthenticationPrincipal CustomUserDetails userDetails) {
-
+    public UserDto getCurrentUser(@AuthenticationPrincipal CustomUserDetails userDetails) {
 		 return userDtoMapper.toUserDto(userDetails.getUser());
     }
 

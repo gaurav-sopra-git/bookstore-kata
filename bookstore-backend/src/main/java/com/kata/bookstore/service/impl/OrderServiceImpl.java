@@ -48,64 +48,62 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public OrderDto placeOrder(String userEmail, PlaceOrderRequest request) {
-        if (request == null || request.paymentProvider() == null
-                || request.shippingAddress() == null || request.shippingAddress().isBlank()) {
-            throw new BusinessException("Shipping address and payment provider are required");
-        }
+	public OrderDto placeOrder(String userEmail, PlaceOrderRequest request) {
+		if (request == null || request.paymentProvider() == null || request.shippingAddress() == null
+				|| request.shippingAddress().isBlank()) {
+			throw new BusinessException("Shipping address and payment provider are required");
+		}
 
-        Cart cart = cartRepository.findByUser_Email(userEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("Cart not found for user: " + userEmail));
+		Cart cart = cartRepository.findByUser_Email(userEmail)
+				.orElseThrow(() -> new ResourceNotFoundException("Cart not found for user: " + userEmail));
 
-        if (cart.getItems().isEmpty()) {
-            throw new BusinessException("Cannot place an order with an empty cart");
-        }
+		if (cart.getItems().isEmpty()) {
+			throw new BusinessException("Cannot place an order with an empty cart");
+		}
 
-        Order order = Order.create(cart.getUser(), request.shippingAddress());
+		Order order = Order.create(cart.getUser(), request.shippingAddress());
 
-        for (CartItem cartItem : cart.getItems()) {
-            Book book = cartItem.getBook();
-            int quantity = cartItem.getQuantity();
+		for (CartItem cartItem : cart.getItems()) {
+			Book book = cartItem.getBook();
+			int quantity = cartItem.getQuantity();
 
-            if (book.getStock() < quantity) {
-                throw new BusinessException("Insufficient stock for book: " + book.getTitle());
-            }
+			if (book.getStock() < quantity) {
+				throw new BusinessException("Insufficient stock for book: " + book.getTitle());
+			}
 
-            BookPrice bookPrice = book.getPrices().stream()
-                    .filter(price -> CURRENCY.equals(price.getCurrency()))
-                    .findFirst()
-                    .orElseThrow(() -> new BusinessException("EUR price is missing for book: " + book.getId()));
+			BookPrice bookPrice = book.getPrices().stream().filter(price -> CURRENCY.equals(price.getCurrency()))
+					.findFirst()
+					.orElseThrow(() -> new BusinessException("EUR price is missing for book: " + book.getId()));
 
-            order.addItem(OrderItem.create(book, bookPrice.getPrice(), CURRENCY, quantity));
-        }
+			order.addItem(OrderItem.create(book, bookPrice.getPrice(), CURRENCY, quantity));
+		}
 
-        BigDecimal totalAmount = order.getTotalAmount();
-        PaymentRequest paymentRequest = new PaymentRequest(
-                order.getOrderNumber(), totalAmount, CURRENCY, request.paymentProvider());
-        PaymentResult paymentResult = paymentService.initiatePayment(paymentRequest);
+		BigDecimal totalAmount = order.getTotalAmount();
+		PaymentRequest paymentRequest = new PaymentRequest(order.getOrderNumber(), totalAmount, CURRENCY,
+				request.paymentProvider());
+		PaymentResult paymentResult = paymentService.initiatePayment(paymentRequest);
 
-        if (paymentResult == null || paymentResult.provider() != request.paymentProvider()
-                || paymentResult.status() == null) {
-            throw new BusinessException("Payment strategy returned an invalid result");
-        }
+		if (paymentResult == null || paymentResult.provider() != request.paymentProvider()
+				|| paymentResult.status() == null) {
+			throw new BusinessException("Payment strategy returned an invalid result");
+		}
 
-        Payment payment = Payment.create(
-                order, paymentResult.provider(), totalAmount, CURRENCY);
-        order.attachPayment(payment);
+		Payment payment = Payment.create(order, paymentResult.provider(), totalAmount, CURRENCY);
+		order.attachPayment(payment);
 
-        if (paymentResult.status() == PaymentStatus.SUCCEEDED) {
-            order.confirmPayment(paymentResult.providerReference());
-            for (CartItem cartItem : cart.getItems()) {
-                cartItem.getBook().decreaseStock(cartItem.getQuantity());
-            }
-            cart.clearItems();
-        } else if (paymentResult.status() == PaymentStatus.FAILED) {
-            order.failPayment(paymentResult.providerReference());
-        }
+		if (paymentResult.status() == PaymentStatus.SUCCEEDED) {
+			order.confirmPayment(paymentResult.providerReference());
+			for (CartItem cartItem : cart.getItems()) {
+				cartItem.getBook().decreaseStock(cartItem.getQuantity());
+			}
+			cart.clearItems();
+		} else if (paymentResult.status() == PaymentStatus.FAILED) {
+			order.failPayment(paymentResult.providerReference());
+		}
 
-        Order savedOrder = orderRepository.save(order);
-        return orderMapper.toOrderDto(savedOrder);
-    }
+		Order savedOrder = orderRepository.save(order);
+		return orderMapper.toOrderDto(savedOrder);
+	}
 
     @Override
     public OrderDto getOrder(String userEmail, UUID orderNumber) {
