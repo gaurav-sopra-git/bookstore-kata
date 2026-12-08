@@ -1,4 +1,4 @@
-package com.kata.bookstore.payment;
+package com.kata.bookstore.payment.strategy;
 
 import com.kata.bookstore.dto.PaymentRequest;
 import com.kata.bookstore.dto.PaymentResult;

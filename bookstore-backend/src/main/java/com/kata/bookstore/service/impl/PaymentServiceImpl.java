@@ -10,7 +10,7 @@ import com.kata.bookstore.dto.PaymentRequest;
 import com.kata.bookstore.dto.PaymentResult;
 import com.kata.bookstore.enumeration.PaymentProvider;
 import com.kata.bookstore.exception.BusinessException;
-import com.kata.bookstore.payment.PaymentStrategy;
+import com.kata.bookstore.payment.strategy.PaymentStrategy;
 import com.kata.bookstore.service.PaymentService;
 
 @Service

@@ -43,8 +43,7 @@ public class CartController {
 	
 	
 	@DeleteMapping("/items/{bookId}")
-	public CartDto removeItem(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long bookId, 
-			@RequestParam int quantity) {
+	public CartDto removeItem(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long bookId) {
 		String email = userDetails.getUsername();
 		return cartService.removeItem(email, bookId);
 	}

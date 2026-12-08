@@ -1,11 +1,11 @@
-package com.kata.bookstore.payment.impl;
+package com.kata.bookstore.payment.strategy.impl;
 
 import org.springframework.stereotype.Component;
 
 import com.kata.bookstore.dto.PaymentRequest;
 import com.kata.bookstore.dto.PaymentResult;
 import com.kata.bookstore.enumeration.PaymentProvider;
-import com.kata.bookstore.payment.PaymentStrategy;
+import com.kata.bookstore.payment.strategy.PaymentStrategy;
 
 @Component
 public class StripePaymentStrategy implements PaymentStrategy {

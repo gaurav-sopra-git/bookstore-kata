@@ -52,22 +52,26 @@ public class Cart {
         return List.copyOf(items);
     }
 
-    public void addItem(Book book, int quantity) {
-        if (book == null) {
-            throw new BusinessException("Book must be present");
-        }
-        if (quantity <= 0) {
-            throw new BusinessException("Quantity must be more than zero");
-        }
+	public void addItem(Book book, int quantity) {
+		if (book == null) {
+			throw new BusinessException("Book must be present");
+		}
+		if (quantity <= 0) {
+			throw new BusinessException("Quantity must be more than zero");
+		}
 
-        items.stream()
-                .filter(item -> item.getBook().getId().equals(book.getId()))
-                .findFirst()
-                .ifPresentOrElse(
-                        item -> item.increaseQuantity(quantity),
-                        () -> items.add(CartItem.createItem(quantity, book, this))
-                );
-    }
+		CartItem existingItem = items.stream().filter(item -> item.getBook().getId().equals(book.getId())).findFirst()
+				.orElse(null);
+
+		int quantityInCart = existingItem == null ? 0 : existingItem.getQuantity();
+		ensureInStock(book, (long) quantityInCart + quantity);
+
+		if (existingItem == null) {
+			items.add(CartItem.createItem(quantity, book, this));
+		} else {
+			existingItem.increaseQuantity(quantity);
+		}
+	}
 
     public void removeItem(Long bookId) {
         CartItem item = findItem(bookId);
@@ -78,11 +82,27 @@ public class Cart {
         if (quantity <= 0) {
             throw new BusinessException("Quantity must be more than zero");
         }
-        findItem(bookId).updateQuantity(quantity);
+        CartItem item = findItem(bookId);
+
+        if (quantity > item.getQuantity()) {
+            ensureInStock(item.getBook(), quantity);
+        }
+        item.updateQuantity(quantity);
     }
 
     public void clearItems() {
         items.clear();
+    }
+    
+    private static void ensureInStock(Book book, long requestedQuantity) {
+        int stock = book.getStock();
+        if (requestedQuantity <= stock) {
+            return;
+        }
+        if (stock <= 0) {
+            throw new BusinessException("'" + book.getTitle() + "' is out of stock");
+        }
+        throw new BusinessException("Only " + stock + " in stock for '" + book.getTitle() + "'");
     }
 
     private CartItem findItem(Long bookId) {
