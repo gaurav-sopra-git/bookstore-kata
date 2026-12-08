@@ -17,6 +17,7 @@ public interface CartItemMapper {
     @Mapping(target = "title", source = "book.title")
     @Mapping(target = "author", source = "book.author")
     @Mapping(target = "imageUrl", source = "book.imageUrl")
+    @Mapping(target = "stock", source = "book.stock")
     @Mapping(target = "unitPrice", expression = "java(getEurPrice(item))")
     @Mapping(target = "lineTotal", expression = "java(getEurPrice(item).multiply(BigDecimal.valueOf(item.getQuantity())))")
     CartItemDto toCartItemDto(CartItem item);
