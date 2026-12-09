@@ -58,5 +58,5 @@ The Vite development server proxies `/api` requests to the backend at `http://lo
 - Users need to register and log in to use the cart and place orders.
 - Authentication uses a server-side session (`JSESSIONID`).
 - Prices are handled in EUR.
-- Stripe and PayPal payment provider flows are represented, but external payment gateway integration is not included. Strategy patter based extension points are present for easy integration with any payment provider in future.
+- Stripe and PayPal payment provider flows are represented, but external payment gateway integration is not included. Strategy pattern based extension points are present for easy integration with any payment provider in future.
 - Add books to the database before using the catalogue.
