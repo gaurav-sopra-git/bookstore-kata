@@ -44,7 +44,7 @@ public class OrderController {
 	}
 
 	@GetMapping("/{orderNumber}")
-	public OrderDto getOrder(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable UUID orderNumber) {
-		return orderService.getOrder(userDetails.getUsername(), orderNumber);
+	public OrderDto getOrder(@PathVariable UUID orderNumber) {
+		return orderService.getOrder(orderNumber);
 	}
 }

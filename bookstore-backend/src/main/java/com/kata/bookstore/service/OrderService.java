@@ -10,7 +10,7 @@ public interface OrderService {
 	
 	OrderDto placeOrder(String userEmail, PlaceOrderRequest request);
 
-    OrderDto getOrder(String userEmail, UUID orderNumber);
+    OrderDto getOrder( UUID orderNumber);
 
     List<OrderDto> getOrders(String userEmail);
 

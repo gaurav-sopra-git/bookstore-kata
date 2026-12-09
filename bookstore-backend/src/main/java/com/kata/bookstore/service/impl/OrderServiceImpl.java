@@ -93,21 +93,20 @@ public class OrderServiceImpl implements OrderService {
 
 		if (paymentResult.status() == PaymentStatus.SUCCEEDED) {
 			order.confirmPayment(paymentResult.providerReference());
-			for (CartItem cartItem : cart.getItems()) {
-				cartItem.getBook().decreaseStock(cartItem.getQuantity());
-			}
-			cart.clearItems();
+			reduceStockAndClearCart(cart);
 		} else if (paymentResult.status() == PaymentStatus.FAILED) {
 			order.failPayment(paymentResult.providerReference());
 		}
 
 		Order savedOrder = orderRepository.save(order);
+		reduceStockAndClearCart(cart);
 		return orderMapper.toOrderDto(savedOrder);
 	}
 
+
     @Override
-    public OrderDto getOrder(String userEmail, UUID orderNumber) {
-        Order order = orderRepository.findByOrderNumberAndUser_Email(orderNumber, userEmail)
+    public OrderDto getOrder( UUID orderNumber) {
+        Order order = orderRepository.findByOrderNumber(orderNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found: " + orderNumber));
         return orderMapper.toOrderDto(order);
     }
@@ -119,4 +118,11 @@ public class OrderServiceImpl implements OrderService {
                 .map(orderMapper::toOrderDto)
                 .toList();
     }
+    
+    private void reduceStockAndClearCart(Cart cart) {
+		for (CartItem cartItem : cart.getItems()) {
+			cartItem.getBook().decreaseStock(cartItem.getQuantity());
+		}
+		cart.clearItems();
+	}
 }
