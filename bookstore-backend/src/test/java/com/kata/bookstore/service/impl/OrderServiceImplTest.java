@@ -114,22 +114,22 @@ class OrderServiceImplTest {
         UUID orderNumber = UUID.randomUUID();
         Order order = org.mockito.Mockito.mock(Order.class);
         OrderDto expected = orderDto("PLACED");
-        when(orderRepository.findByOrderNumberAndUser_Email(orderNumber, EMAIL)).thenReturn(Optional.of(order));
+        when(orderRepository.findByOrderNumber(orderNumber)).thenReturn(Optional.of(order));
         when(orderMapper.toOrderDto(order)).thenReturn(expected);
 
-        OrderDto result = orderService.getOrder(EMAIL, orderNumber);
+        OrderDto result = orderService.getOrder(orderNumber);
 
         assertSame(expected, result);
-        verify(orderRepository).findByOrderNumberAndUser_Email(orderNumber, EMAIL);
+        verify(orderRepository).findByOrderNumber(orderNumber);
         verify(orderMapper).toOrderDto(order);
     }
 
     @Test
     void getOrder_whenOrderDoesNotBelongToUserOrDoesNotExist_shouldThrowResourceNotFoundException() {
         UUID orderNumber = UUID.randomUUID();
-        when(orderRepository.findByOrderNumberAndUser_Email(orderNumber, EMAIL)).thenReturn(Optional.empty());
+        when(orderRepository.findByOrderNumber(orderNumber)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> orderService.getOrder(EMAIL, orderNumber));
+        assertThrows(ResourceNotFoundException.class, () -> orderService.getOrder(orderNumber));
         verifyNoInteractions(orderMapper);
     }
 

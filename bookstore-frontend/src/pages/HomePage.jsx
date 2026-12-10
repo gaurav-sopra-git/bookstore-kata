@@ -6,7 +6,7 @@ import Message from "../components/Message";
 import { useAddToCart } from "../hooks/useAddToCart";
 import { useFetch } from "../hooks/useFetch";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 15;
 
 export default function HomePage() {
   // The search term and page live in the URL, so Back and shared links work.

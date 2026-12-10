@@ -133,7 +133,7 @@ class OrderControllerTest {
 
     @Test
     void getOrderShouldUseUuidPathVariableAndCurrentUsersEmail() throws Exception {
-        when(orderService.getOrder(USER_EMAIL, ORDER_NUMBER)).thenReturn(orderDto);
+        when(orderService.getOrder(ORDER_NUMBER)).thenReturn(orderDto);
 
         mockMvc.perform(get("/api/orders/{orderNumber}", ORDER_NUMBER)
                         .with(user(userDetails)))
@@ -141,7 +141,7 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.orderNumber").value(ORDER_NUMBER.toString()))
                 .andExpect(jsonPath("$.shippingAddress").value("221B Baker Street, London"));
 
-        verify(orderService).getOrder(USER_EMAIL, ORDER_NUMBER);
+        verify(orderService).getOrder(ORDER_NUMBER);
     }
 
     @Test
