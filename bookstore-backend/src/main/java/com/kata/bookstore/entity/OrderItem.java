@@ -71,12 +71,12 @@ public class OrderItem {
         return item;
     }
 
-    public void attachTo(Order order) {
-        if (order == null || this.order != null) {
-            throw new BusinessException("Order item must be attached to one order only");
-        }
-        this.order = order;
-    }
+	    public void attachTo(Order order) {
+	        if (order == null || this.order != null) {
+	            throw new BusinessException("Order item must be attached to one order only");
+	        }
+	        this.order = order;
+	    }
 
     public BigDecimal getLineTotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));

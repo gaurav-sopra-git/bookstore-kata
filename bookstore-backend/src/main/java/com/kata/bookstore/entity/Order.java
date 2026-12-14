@@ -10,6 +10,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.kata.bookstore.enumeration.OrderStatus;
+import com.kata.bookstore.enumeration.PaymentStatus;
 import com.kata.bookstore.exception.BusinessException;
 
 import jakarta.persistence.CascadeType;
@@ -64,7 +65,23 @@ public class Order {
     @Column(nullable = false)
     private Instant createdAt;
 
-    public static Order create(User user, String shippingAddress) {
+   
+
+    public static Order fromCart(Cart cart, String shippingAddress, String currency) {
+        if (cart == null || cart.getItems().isEmpty()) {
+            throw new BusinessException("Cannot place an order with an empty cart");
+        }
+
+        Order order = create(cart.getUser(), shippingAddress);
+        for (CartItem cartItem : cart.getItems()) {
+            Book book = cartItem.getBook();
+            order.addItem(OrderItem.create(book, book.price(currency).getPrice(), currency, cartItem.getQuantity()));
+        }
+        return order;
+    }
+
+    
+    private static Order create(User user, String shippingAddress) {
         if (user == null || shippingAddress == null || shippingAddress.isBlank()) {
             throw new BusinessException("User and shipping address are required");
         }
@@ -77,7 +94,8 @@ public class Order {
         order.createdAt = Instant.now();
         return order;
     }
-
+    
+    
     public List<OrderItem> getItems() {
         return List.copyOf(items);
     }
@@ -106,6 +124,24 @@ public class Order {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    
+    public void reserveStock() {
+        items.forEach(item -> item.getBook().decreaseStock(item.getQuantity()));
+    }
+
+
+    private void releaseStock() {
+        items.forEach(item -> item.getBook().increaseStock(item.getQuantity()));
+    }
+
+    public void applyPayment(PaymentStatus paymentStatus, String providerReference) {
+        switch (paymentStatus) {
+            case SUCCEEDED -> confirmPayment(providerReference);
+            case FAILED -> failPayment(providerReference);
+            default -> { } 
+        }
+    }
+
     public void confirmPayment(String providerReference) {
         if (payment == null) {
             throw new BusinessException("Payment record is missing");
@@ -120,5 +156,6 @@ public class Order {
         }
         payment.markFailed(providerReference);
         this.status = OrderStatus.PAYMENT_FAILED;
+        releaseStock(); 
     }
 }

@@ -9,17 +9,19 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import com.kata.bookstore.entity.User;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
+
+
+@Getter
+@RequiredArgsConstructor
 public class CustomUserDetails implements UserDetails{
 	
 	private static final long serialVersionUID = 5863269794176469449L;
 	private final User user;
 
 	
-	public CustomUserDetails(User user) {
-        this.user = user;
-    }
-
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {
 		return List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
@@ -39,7 +41,4 @@ public class CustomUserDetails implements UserDetails{
 	    return user.getName();
 	}
 
-	public User getUser() {
-	    return user;
-	}
 }

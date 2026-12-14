@@ -53,13 +53,19 @@ public class Book {
 		return List.copyOf(prices);
 	}
 	
+
+	public BookPrice price(String currency) {
+		return prices.stream()
+				.filter(price -> price.getCurrency().equals(currency))
+				.findFirst()
+				.orElseThrow(() -> new BusinessException(currency + " price is missing for book: " + id));
+	}
+
 	public void decreaseStock(int quantity) {
-		if (quantity <=0) {
+		if (quantity <= 0) {
 			throw new BusinessException("Quantity must be more than zero");
 		}
-		if(stock < quantity) {
-			throw new BusinessException("Quantity requested is more than stock");
-		}
+		ensureInStock(quantity);
 		stock -= quantity;
 	}
 	
@@ -69,6 +75,16 @@ public class Book {
 		}
 		
 		stock += quantity;
+	}
+	
+	public void ensureInStock(long requestedQuantity) {
+		if (requestedQuantity <= stock) {
+			return;
+		}
+		if (stock <= 0) {
+			throw new BusinessException("'" + title + "' is out of stock");
+		}
+		throw new BusinessException("Only " + stock + " in stock for '" + title + "'");
 	}
 
 }

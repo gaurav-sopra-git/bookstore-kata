@@ -19,8 +19,9 @@ import com.kata.bookstore.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 
-
+@Slf4j
 @Service
 public class AuthServiceImpl implements AuthService{
 	
@@ -41,8 +42,9 @@ public class AuthServiceImpl implements AuthService{
 	@Override
 	@Transactional
 	public void register(RegisterRequest request) {
-
+		
 		String email = request.email().trim().toLowerCase();
+		log.info("User registration request received for the user {}", email);
 		String password = request.password();
 		String name = request.name();
 		
@@ -54,6 +56,7 @@ public class AuthServiceImpl implements AuthService{
 		
 		User user = User.create(name, email, encodedPassword);
 		userRepository.save(user);
+		log.info("User registration completed for the user {}", email);
 	}
 
 
@@ -61,23 +64,21 @@ public class AuthServiceImpl implements AuthService{
 	public void login(LoginRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
 
 		String email = request.email().trim().toLowerCase();
+		log.info("Login attempt done by the user {}", email);
 
-		// 1. Authenticate credentials
 		Authentication authentication = authenticationManager
 				.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(email, request.password()));
 
-		// 2. Create authenticated SecurityContext
 		SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
 
 		securityContext.setAuthentication(authentication);
 		SecurityContextHolder.setContext(securityContext);
 
-		// 3. Protect against session fixation
 		httpRequest.getSession(true);
 		httpRequest.changeSessionId();
 
-		// 4. Persist authentication in HTTP session
 		securityContextRepository.saveContext(securityContext, httpRequest, httpResponse);
+		log.info("User successfully logged in with email {}", email);
 	}
 
 

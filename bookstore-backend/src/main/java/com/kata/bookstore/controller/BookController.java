@@ -14,9 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.kata.bookstore.dto.BookResponseDto;
 import com.kata.bookstore.service.BookService;
 
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/books")
 public class BookController {

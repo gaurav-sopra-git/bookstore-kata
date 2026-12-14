@@ -20,7 +20,9 @@ import com.kata.bookstore.security.CustomUserDetails;
 import com.kata.bookstore.service.OrderService;
 
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -35,16 +37,19 @@ public class OrderController {
 	public ResponseEntity<OrderDto> placeOrder(@AuthenticationPrincipal CustomUserDetails userDetails,
 			@Valid @RequestBody PlaceOrderRequest request) {
 		OrderDto orderDto = orderService.placeOrder(userDetails.getUsername(), request);
+		log.info("Placing order for user {} ",  userDetails.getUsername());
 		return ResponseEntity.status(HttpStatus.CREATED).body(orderDto);
 	}
 
 	@GetMapping
 	public List<OrderDto> getOrders(@AuthenticationPrincipal CustomUserDetails userDetails) {
+		log.info("getting all orders for user {} ",  userDetails.getUsername());
 		return orderService.getOrders(userDetails.getUsername());
 	}
 
 	@GetMapping("/{orderNumber}")
-	public OrderDto getOrder(@PathVariable UUID orderNumber) {
-		return orderService.getOrder(orderNumber);
+	public OrderDto getOrder(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable UUID orderNumber) {
+		log.info("Getting order with number {} ",  orderNumber);
+		return orderService.getOrder(userDetails.getUsername(),orderNumber);
 	}
 }

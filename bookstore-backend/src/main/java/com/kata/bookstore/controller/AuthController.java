@@ -20,7 +20,9 @@ import com.kata.bookstore.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -37,6 +39,7 @@ public class AuthController {
 	@PostMapping("/register")
 	public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
 		authService.register(request);
+		log.info("Registering new user with email {} ",  request.email());
 		return ResponseEntity.status(HttpStatus.CREATED).build();
 	}
 	 
@@ -44,6 +47,7 @@ public class AuthController {
 	@PostMapping("/login")
 	public ResponseEntity<Void> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest,
 			HttpServletResponse httpResponse) {
+		log.info("Login attempt for user with email {} ",  request.email());
 		authService.login(request, httpRequest, httpResponse);
 		return ResponseEntity.ok().build();
 	}

@@ -14,6 +14,9 @@ import com.kata.bookstore.mapper.BookMapper;
 import com.kata.bookstore.repository.BookRepository;
 import com.kata.bookstore.service.BookService;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Service
 @Transactional(readOnly = true)
 public class BookServiceImpl implements BookService {
@@ -37,7 +40,7 @@ public class BookServiceImpl implements BookService {
 	public List<BookResponseDto> findBook(String searchTerm) {
 		if (searchTerm == null || searchTerm.isBlank())
 			throw new IllegalArgumentException("searchText must not be blank");
-		
+		log.info("Searching books with search input text {}", searchTerm);
 		return bookRepo.searchBook(searchTerm.trim())
 				.stream()
 				.map(mapper::toBookResponse)
@@ -48,6 +51,7 @@ public class BookServiceImpl implements BookService {
 	public BookResponseDto getById(String id) {
 		Book bookEntity = bookRepo.findById(Long.valueOf(id))
 				.orElseThrow(() -> new ResourceNotFoundException("No book with the this id {}"+ id));
+		log.info("Fetching book by ID {}", id);
 		return mapper.toBookResponse(bookEntity);
 	}
 

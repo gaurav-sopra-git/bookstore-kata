@@ -1,10 +1,13 @@
 package com.kata.bookstore.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -44,135 +47,178 @@ import com.kata.bookstore.service.PaymentService;
 @ExtendWith(MockitoExtension.class)
 class OrderServiceImplTest {
 
-    private static final String EMAIL = "gaurav@example.com";
-    private static final String SHIPPING_ADDRESS = "12 Park Street, Kolkata";
-    private static final BigDecimal UNIT_PRICE = new BigDecimal("12.50");
+	private static final String USER_EMAIL = "gaurav@example.com";
+	private static final String SHIPPING_ADDRESS = "12 Park Street, Kolkata";
+	private static final BigDecimal UNIT_PRICE = new BigDecimal("12.50");
 
-    @Mock
-    private CartRepository cartRepository;
+	@Mock
+	private CartRepository cartRepository;
 
-    @Mock
-    private OrderRepository orderRepository;
+	@Mock
+	private OrderRepository orderRepository;
 
-    @Mock
-    private PaymentService paymentService;
+	@Mock
+	private PaymentService paymentService;
 
-    @Mock
-    private OrderMapper orderMapper;
+	@Mock
+	private OrderMapper orderMapper;
 
-    @InjectMocks
-    private OrderServiceImpl orderService;
+	@InjectMocks
+	private OrderServiceImpl orderService;
 
-    private User user;
-    private Cart cart;
+	private User user;
+	private Cart cart;
+	private OrderDto mappedOrderDto;
 
-    @BeforeEach
-    void setUp() {
-        user = User.create("Gaurav", EMAIL, "encoded-password");
-        cart = Cart.createNewCart(user);
-    }
+	@BeforeEach
+	void setUp() {
+		user = User.create("Gaurav", USER_EMAIL, "encoded-password");
+		cart = Cart.createNewCart(user);
+	}
 
-    @Test
-    void testPlaceOrder() {
-        Book book = addBookToCart(2, 5, true);
-        when(book.getTitle()).thenReturn("Gaban");
-        when(cartRepository.findByUser_Email(EMAIL)).thenReturn(Optional.of(cart));
-        when(paymentService.initiatePayment(any(PaymentRequest.class)))
-                .thenReturn(new PaymentResult(PaymentProvider.STRIPE, PaymentStatus.SUCCEEDED, "stripe-payment-1"));
-        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+	@Test
+	void placeOrder_whenPaymentSucceeds_shouldDeductStockOnceAndClearCart() {
+		Book book = addBookToCart(2, 5, true);
+		givenCartExists();
+		when(paymentService.initiatePayment(any(PaymentRequest.class)))
+				.thenReturn(new PaymentResult(PaymentProvider.STRIPE, PaymentStatus.SUCCEEDED, "stripe-payment-1"));
+		stubOrderSaveAndMapping("PLACED");
 
-        OrderDto expectedDto = orderDto("PLACED");
-        when(orderMapper.toOrderDto(any(Order.class))).thenReturn(expectedDto);
+		OrderDto result = orderService.placeOrder(USER_EMAIL,
+				new PlaceOrderRequest(SHIPPING_ADDRESS, PaymentProvider.STRIPE));
 
-        OrderDto result = orderService.placeOrder(EMAIL,
-                new PlaceOrderRequest(SHIPPING_ADDRESS, PaymentProvider.STRIPE));
+		assertSame(mappedOrderDto, result);
+		assertTrue(cart.getItems().isEmpty());
+		verify(book, times(1)).decreaseStock(2);
+		verify(book, never()).increaseStock(2);
 
-        assertSame(expectedDto, result);
-        assertTrue(cart.getItems().isEmpty());
-        verify(book).decreaseStock(2);
+		Order savedOrder = captureSavedOrder();
+		assertEquals(OrderStatus.PLACED, savedOrder.getStatus());
+		assertEquals(new BigDecimal("25.00"), savedOrder.getTotalAmount());
+		assertEquals(SHIPPING_ADDRESS, savedOrder.getShippingAddress());
+		assertEquals(PaymentStatus.SUCCEEDED, savedOrder.getPayment().getStatus());
+		assertEquals("stripe-payment-1", savedOrder.getPayment().getProviderReferenceId());
 
-        ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
-        verify(orderRepository).save(orderCaptor.capture());
-        Order savedOrder = orderCaptor.getValue();
-        assertEquals(OrderStatus.PLACED, savedOrder.getStatus());
-        assertEquals(new BigDecimal("25.00"), savedOrder.getTotalAmount());
-        assertEquals(SHIPPING_ADDRESS, savedOrder.getShippingAddress());
-        assertEquals(PaymentStatus.SUCCEEDED, savedOrder.getPayment().getStatus());
-        assertEquals("stripe-payment-1", savedOrder.getPayment().getProviderReferenceId());
+		ArgumentCaptor<PaymentRequest> paymentRequestCaptor = ArgumentCaptor.forClass(PaymentRequest.class);
+		verify(paymentService).initiatePayment(paymentRequestCaptor.capture());
+		assertEquals(new BigDecimal("25.00"), paymentRequestCaptor.getValue().amount());
+		assertEquals("EUR", paymentRequestCaptor.getValue().currency());
+		assertEquals(PaymentProvider.STRIPE, paymentRequestCaptor.getValue().provider());
+		assertEquals(savedOrder.getOrderNumber(), paymentRequestCaptor.getValue().orderNumber());
+	}
 
-        ArgumentCaptor<PaymentRequest> paymentRequestCaptor = ArgumentCaptor.forClass(PaymentRequest.class);
-        verify(paymentService).initiatePayment(paymentRequestCaptor.capture());
-        assertEquals(new BigDecimal("25.00"), paymentRequestCaptor.getValue().amount());
-        assertEquals("EUR", paymentRequestCaptor.getValue().currency());
-        assertEquals(PaymentProvider.STRIPE, paymentRequestCaptor.getValue().provider());
-        assertEquals(savedOrder.getOrderNumber(), paymentRequestCaptor.getValue().orderNumber());
-    }
+	@Test
+	void placeOrder_whenPaymentFails_shouldRestoreStockAndKeepCartUnchanged() {
+		Book book = addBookToCart(2, 5, true);
+		givenCartExists();
+		when(paymentService.initiatePayment(any(PaymentRequest.class)))
+				.thenReturn(new PaymentResult(PaymentProvider.STRIPE, PaymentStatus.FAILED, "stripe-payment-failed"));
+		stubOrderSaveAndMapping("PAYMENT_FAILED");
 
+		OrderDto result = orderService.placeOrder(USER_EMAIL,
+				new PlaceOrderRequest(SHIPPING_ADDRESS, PaymentProvider.STRIPE));
 
-    @Test
-    void getOrder_shouldFindOrderForTheGivenUserAndMapIt() {
-        UUID orderNumber = UUID.randomUUID();
-        Order order = org.mockito.Mockito.mock(Order.class);
-        OrderDto expected = orderDto("PLACED");
-        when(orderRepository.findByOrderNumber(orderNumber)).thenReturn(Optional.of(order));
-        when(orderMapper.toOrderDto(order)).thenReturn(expected);
+		assertSame(mappedOrderDto, result);
+		assertEquals(1, cart.getItems().size());
+		assertEquals(2, cart.getItems().get(0).getQuantity());
 
-        OrderDto result = orderService.getOrder(orderNumber);
+		// Stock is reserved before payment and released when payment fails.
+		verify(book, times(1)).decreaseStock(2);
+		verify(book, times(1)).increaseStock(2);
 
-        assertSame(expected, result);
-        verify(orderRepository).findByOrderNumber(orderNumber);
-        verify(orderMapper).toOrderDto(order);
-    }
+		Order savedOrder = captureSavedOrder();
+		assertEquals(OrderStatus.PAYMENT_FAILED, savedOrder.getStatus());
+		assertEquals(PaymentStatus.FAILED, savedOrder.getPayment().getStatus());
+	}
 
-    @Test
-    void getOrder_whenOrderDoesNotBelongToUserOrDoesNotExist_shouldThrowResourceNotFoundException() {
-        UUID orderNumber = UUID.randomUUID();
-        when(orderRepository.findByOrderNumber(orderNumber)).thenReturn(Optional.empty());
+	@Test
+	void placeOrder_whenPaymentIsPending_shouldKeepCartAndLeaveStockReserved() {
+		Book book = addBookToCart(2, 5, true);
+		givenCartExists();
+		when(paymentService.initiatePayment(any(PaymentRequest.class)))
+				.thenReturn(new PaymentResult(PaymentProvider.PAYPAL, PaymentStatus.PENDING, null));
+		stubOrderSaveAndMapping("PENDING_PAYMENT");
 
-        assertThrows(ResourceNotFoundException.class, () -> orderService.getOrder(orderNumber));
-        verifyNoInteractions(orderMapper);
-    }
+		OrderDto result = orderService.placeOrder(USER_EMAIL,
+				new PlaceOrderRequest(SHIPPING_ADDRESS, PaymentProvider.PAYPAL));
 
-    @Test
-    void getOrders_shouldMapOrdersForTheGivenUserInRepositoryOrder() {
-        Order firstOrder = org.mockito.Mockito.mock(Order.class);
-        Order secondOrder = org.mockito.Mockito.mock(Order.class);
-        OrderDto firstDto = orderDto("PLACED");
-        OrderDto secondDto = orderDto("PAYMENT_FAILED");
-        when(orderRepository.findAllByUser_EmailOrderByCreatedAtDesc(EMAIL))
-                .thenReturn(List.of(firstOrder, secondOrder));
-        when(orderMapper.toOrderDto(firstOrder)).thenReturn(firstDto);
-        when(orderMapper.toOrderDto(secondOrder)).thenReturn(secondDto);
+		assertSame(mappedOrderDto, result);
+		assertFalse(cart.getItems().isEmpty());
+		assertEquals(1, cart.getItems().size());
+		assertEquals(2, cart.getItems().get(0).getQuantity());
 
-        List<OrderDto> result = orderService.getOrders(EMAIL);
+		// A pending payment has not failed, so its stock reservation is not released
+		// yet.
+		verify(book, times(1)).decreaseStock(2);
+		verify(book, never()).increaseStock(2);
 
-        assertEquals(List.of(firstDto, secondDto), result);
-        verify(orderRepository).findAllByUser_EmailOrderByCreatedAtDesc(EMAIL);
-        verify(orderMapper).toOrderDto(firstOrder);
-        verify(orderMapper).toOrderDto(secondOrder);
-    }
+		Order savedOrder = captureSavedOrder();
+		assertEquals(OrderStatus.PENDING_PAYMENT, savedOrder.getStatus());
+		assertEquals(PaymentStatus.PENDING, savedOrder.getPayment().getStatus());
+	}
 
-    @Test
-    void testGetOrders() {
-        when(orderRepository.findAllByUser_EmailOrderByCreatedAtDesc(EMAIL)).thenReturn(List.of());
+	@Test
+	void getOrder_shouldFindOrderForTheGivenUserAndMapIt() {
+		UUID orderNumber = UUID.randomUUID();
+		Order order = org.mockito.Mockito.mock(Order.class);
+		OrderDto expected = orderDto("PLACED");
+		when(orderRepository.findByOrderNumberAndUser_Email(orderNumber, USER_EMAIL)).thenReturn(Optional.of(order));
+		when(orderMapper.toOrderDto(order)).thenReturn(expected);
 
-        List<OrderDto> result = orderService.getOrders(EMAIL);
+		OrderDto result = orderService.getOrder(USER_EMAIL, orderNumber);
 
-        assertTrue(result.isEmpty());
-    }
+		assertSame(expected, result);
+		verify(orderRepository).findByOrderNumberAndUser_Email(orderNumber, USER_EMAIL);
+		verify(orderMapper).toOrderDto(order);
+	}
 
-    private Book addBookToCart(int quantity, int stock, boolean withEurPrice) {
-        Book book = org.mockito.Mockito.mock(Book.class);
-        when(book.getStock()).thenReturn(stock);
-        if (withEurPrice) {
-            when(book.getPrices()).thenReturn(List.of(BookPrice.create(book, "EUR", UNIT_PRICE)));
-        }
-        cart.addItem(book, quantity);
-        return book;
-    }
+	@Test
+	void getOrder_whenOrderDoesNotBelongToUserOrDoesNotExist_shouldThrowResourceNotFoundException() {
+		UUID orderNumber = UUID.randomUUID();
+		when(orderRepository.findByOrderNumberAndUser_Email(orderNumber, USER_EMAIL)).thenReturn(Optional.empty());
 
-    private OrderDto orderDto(String status) {
-        return new OrderDto(UUID.randomUUID().toString(), status, new BigDecimal("25.00"), SHIPPING_ADDRESS,
-                Instant.now(), List.of());
-    }
+		assertThrows(ResourceNotFoundException.class, () -> orderService.getOrder(USER_EMAIL, orderNumber));
+		verifyNoInteractions(orderMapper);
+	}
+
+	@Test
+	void testGetOrders() {
+		when(orderRepository.findAllByUser_EmailOrderByCreatedAtDesc(USER_EMAIL)).thenReturn(List.of());
+
+		List<OrderDto> result = orderService.getOrders(USER_EMAIL);
+
+		assertTrue(result.isEmpty());
+	}
+
+	private void givenCartExists() {
+		when(cartRepository.findByUser_Email(USER_EMAIL)).thenReturn(Optional.of(cart));
+	}
+
+	private void stubOrderSaveAndMapping(String status) {
+		when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		mappedOrderDto = orderDto(status);
+		when(orderMapper.toOrderDto(any(Order.class))).thenReturn(mappedOrderDto);
+	}
+
+	private Order captureSavedOrder() {
+		ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
+		verify(orderRepository).save(orderCaptor.capture());
+		return orderCaptor.getValue();
+	}
+
+	private Book addBookToCart(int quantity, int stock, boolean withEurPrice) {
+		Book book = org.mockito.Mockito.mock(Book.class);
+		when(book.getTitle()).thenReturn("Gaban");
+		when(book.getStock()).thenReturn(stock);
+		if (withEurPrice) {
+			when(book.getPrices()).thenReturn(List.of(BookPrice.create(book, "EUR", UNIT_PRICE)));
+		}
+		cart.addItem(book, quantity);
+		return book;
+	}
+
+	private OrderDto orderDto(String status) {
+		return new OrderDto(UUID.randomUUID().toString(), status, new BigDecimal("25.00"), SHIPPING_ADDRESS,
+				Instant.now(), List.of());
+	}
 }

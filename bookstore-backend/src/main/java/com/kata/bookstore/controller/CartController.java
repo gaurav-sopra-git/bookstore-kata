@@ -30,6 +30,7 @@ public class CartController {
 
 	@GetMapping
 	public CartDto getCart(@AuthenticationPrincipal CustomUserDetails userDetails) {
+		log.info("Fetching cart for user {} ", userDetails.getUsername());
 	    return cartService.getCart(userDetails.getUsername());
 	}
 	
@@ -38,6 +39,7 @@ public class CartController {
 	public CartDto addItem(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestParam Long bookId,
 			@RequestParam int quantity) {
 		String email = userDetails.getUsername();
+		log.info("Adding book with id {} in the cart for user {} ", bookId, email);
 		return cartService.addItem(email, bookId, quantity);
 	}
 	
@@ -45,6 +47,7 @@ public class CartController {
 	@DeleteMapping("/items/{bookId}")
 	public CartDto removeItem(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long bookId) {
 		String email = userDetails.getUsername();
+		log.info("Removing book with id {} from cart for user {} ", bookId, email);
 		return cartService.removeItem(email, bookId);
 	}
 	
@@ -52,6 +55,7 @@ public class CartController {
 	public CartDto updateQuantity(@AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long bookId,
 			@RequestParam int quantity) {
 		String email = userDetails.getUsername();
+		log.info("Updating cart with book with id {} for user {} ", bookId, email);
 		return cartService.updateQuantity(email, bookId, quantity);
 	}
 }

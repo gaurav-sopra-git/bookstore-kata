@@ -14,9 +14,10 @@ import com.kata.bookstore.entity.Order;
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
 	@EntityGraph(attributePaths = { "items", "payment" })
-	Optional<Order> findByOrderNumber(UUID orderNumber);
+	Optional<Order> findByOrderNumberAndUser_Email(UUID orderNumber, String userEmail);
 
 	@EntityGraph(attributePaths = { "items", "payment" })
 	List<Order> findAllByUser_EmailOrderByCreatedAtDesc(String userEmail);
+
 
 }
